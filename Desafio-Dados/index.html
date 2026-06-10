@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard de Monitoramento Logístico</title>
+  <!-- Tailwind CDN (apenas para protótipo) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js UMD -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- Custom CSS com identidade visual escura -->
+  <link href="css/custom.css" rel="stylesheet" />
+  <style>
+    [x-cloak] { display: none !important; }
+  </style>
+</head>
+<body class="antialiased">
+  <main x-data="dashboard" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    
+    <!-- Cabeçalho -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-8 gap-4">
+      <div>
+        <h1 class="text-3xl font-extrabold text-white flex items-center gap-3">
+          <span class="bg-blue-500 text-white p-2 rounded-xl shadow">📦</span>
+          Logística <span class="text-blue-400">360°</span>
+        </h1>
+        <p class="text-sm text-gray-400 mt-1">Painel de monitoramento de atrasos em tempo real</p>
+      </div>
+      <div class="flex gap-3">
+        <span class="badge-critical">🔄 Dados atualizados</span>
+      </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="flex flex-wrap items-center gap-3 mb-8 p-4 bg-slate-800 rounded-2xl shadow-sm border border-slate-700">
+      <div class="flex items-center gap-2 text-sm text-gray-400">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" /></svg>
+        Filtros
+      </div>
+      <div class="w-44">
+        <select x-model="filtroRegiao" class="w-full rounded-xl border-slate-600 bg-slate-700 text-gray-200 shadow-sm text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+          <option value="">🌎 Todas regiões</option>
+          <template x-for="r in regioes" :key="r">
+            <option :value="r" x-text="r"></option>
+          </template>
+        </select>
+      </div>
+      <div class="w-48">
+        <select x-model="filtroTransportadora" class="w-full rounded-xl border-slate-600 bg-slate-700 text-gray-200 shadow-sm text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+          <option value="">🚚 Todas transportadoras</option>
+          <template x-for="t in transportadoras" :key="t">
+            <option :value="t" x-text="t"></option>
+          </template>
+        </select>
+      </div>
+      <button @click="filtroRegiao=''; filtroTransportadora=''" class="btn-filter">Limpar</button>
+    </div>
+
+    <!-- KPIs -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <!-- Total Entregas -->
+      <div class="card kpi-total flex flex-col relative">
+        <button @click="abrirModal('Total de Entregas', 'Representa a quantidade total de entregas registradas no período. É o volume geral de operações, independente do status. Útil para entender a escala de trabalho das transportadoras.')" 
+                class="absolute top-3 right-3 text-gray-500 hover:text-blue-400 transition" title="O que significa?">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+          </svg>
+        </button>
+        <div class="flex justify-between items-start">
+          <div>
+            <p class="text-sm font-medium kpi-label">Total de Entregas</p>
+            <p class="text-4xl font-bold kpi-value mt-2" x-text="totalEntregas"></p>
+          </div>
+          <span class="text-3xl">📊</span>
+        </div>
+        <p class="text-xs text-gray-500 mt-auto pt-4">Visão geral do período</p>
+      </div>
+
+      <!-- Atrasadas -->
+      <div class="card kpi-atraso flex flex-col relative">
+        <button @click="abrirModal('Entregas Atrasadas', 'Quantidade de entregas que ultrapassaram a data prevista. Esse número acende um alerta sobre falhas operacionais e possíveis impactos na satisfação do cliente.')" 
+                class="absolute top-3 right-3 text-gray-500 hover:text-red-400 transition" title="O que significa?">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+          </svg>
+        </button>
+        <div class="flex justify-between items-start">
+          <div>
+            <p class="text-sm font-medium kpi-label">Entregas Atrasadas</p>
+            <p class="text-4xl font-bold kpi-value mt-2" x-text="atrasadas"></p>
+          </div>
+          <span class="text-3xl">⚠️</span>
+        </div>
+        <p class="text-xs text-gray-500 mt-auto pt-4">Atenção imediata necessária</p>
+      </div>
+
+      <!-- Taxa de Atraso -->
+      <div class="card kpi-taxa flex flex-col relative">
+        <button @click="abrirModal('Taxa de Atraso', 'Percentual de entregas atrasadas em relação ao total. Permite avaliar a proporção de problemas – uma taxa alta indica que os atrasos não são pontuais, mas sistêmicos.')" 
+                class="absolute top-3 right-3 text-gray-500 hover:text-yellow-400 transition" title="O que significa?">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+          </svg>
+        </button>
+        <div class="flex justify-between items-start">
+          <div>
+            <p class="text-sm font-medium kpi-label">Taxa de Atraso</p>
+            <p class="text-4xl font-bold kpi-value mt-2" x-text="taxaAtraso + '%'"></p>
+          </div>
+          <span class="text-3xl">📈</span>
+        </div>
+        <p class="text-xs text-gray-500 mt-auto pt-4">Percentual sobre o total</p>
+      </div>
+
+      <!-- Média de Dias -->
+      <div class="card kpi-media flex flex-col relative">
+        <button @click="abrirModal('Média de Dias de Atraso', 'Média aritmética dos dias de atraso entre todas as entregas que falharam. Mostra a intensidade dos atrasos: valores altos significam que, quando há falha, ela costuma ser grave.')" 
+                class="absolute top-3 right-3 text-gray-500 hover:text-purple-400 transition" title="O que significa?">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+          </svg>
+        </button>
+        <div class="flex justify-between items-start">
+          <div>
+            <p class="text-sm font-medium kpi-label">Média de Dias de Atraso</p>
+            <p class="text-4xl font-bold kpi-value mt-2" x-text="mediaDiasAtraso + 'd'"></p>
+          </div>
+          <span class="text-3xl">⏱️</span>
+        </div>
+        <p class="text-xs text-gray-500 mt-auto pt-4">Entre as entregas atrasadas</p>
+      </div>
+    </div>
+
+    <!-- Gráficos -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+      <div class="card">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-lg font-semibold text-white">Atrasos por Transportadora</h2>
+          <span class="badge-critical">Barras</span>
+        </div>
+        <div x-data="chartTransportadoras(dadosAtrasadasTransportadora)">
+          <canvas x-ref="canvasTransportadoras" height="250"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-lg font-semibold text-white">Distribuição por Região</h2>
+          <span class="badge-critical bg-purple-900/20 text-purple-300">Pizza</span>
+        </div>
+        <div x-data="chartRegioes(dadosAtrasadasRegiao)">
+          <canvas x-ref="canvasRegioes" height="250"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabela de Prioridades -->
+    <div class="card">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-lg font-semibold text-red-400">🔴 Entregas Críticas (Top 10)</h2>
+        <span class="text-sm text-gray-400">Ordenadas por gravidade</span>
+      </div>
+      <div x-data="tabelaPrioridades(atrasadasLista)" class="overflow-hidden">
+        <div class="tabela-rolagem">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="bg-slate-700/50 text-gray-400 text-xs font-semibold uppercase tracking-wider">
+                <th class="text-left p-3">ID</th>
+                <th class="text-left p-3">Transportadora</th>
+                <th class="text-left p-3">Região</th>
+                <th class="text-left p-3">Data Prevista</th>
+                <th class="text-left p-3">Data Entrega</th>
+                <th class="text-right p-3">Dias de Atraso</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-700">
+              <template x-for="entrega in lista" :key="entrega.id">
+                <tr class="hover:bg-slate-700/30 transition" :class="classeAlerta(entrega.diasAtraso)">
+                  <td class="p-3 font-mono text-xs text-gray-300" x-text="'#'+entrega.id"></td>
+                  <td class="p-3 font-medium text-gray-200" x-text="entrega.transportadora"></td>
+                  <td class="p-3 text-gray-300" x-text="entrega.regiao"></td>
+                  <td class="p-3 text-gray-300" x-text="entrega.dataPrevista"></td>
+                  <td class="p-3 text-gray-300" x-text="entrega.dataEntrega"></td>
+                  <td class="p-3 text-right">
+                    <span class="font-bold text-sm" x-text="entrega.diasAtraso"></span>
+                    <span class="text-xs ml-1 text-gray-400">dias</span>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+        <p x-show="lista.length === 0" class="text-gray-500 text-center py-8 text-sm">
+          🎉 Nenhuma entrega atrasada encontrada nos filtros atuais.
+        </p>
+      </div>
+    </div>
+    
+    <!-- Rodapé -->
+    <div class="mt-8 text-center text-xs text-gray-500 border-t border-slate-700 pt-6">
+      Dashboard desenvolvido para o Desafio dos Dados · Dados atualizados em tempo real
+    </div>
+
+    <!-- Modal de explicação -->
+    <div x-show="modalAberto" 
+         x-transition.opacity
+         class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 backdrop-blur-sm"
+         @click.self="fecharModal()" 
+         x-cloak>
+      <div class="bg-slate-800 rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-700 transform transition-all">
+        <div class="flex items-start justify-between mb-4">
+          <h3 class="text-xl font-bold text-white" x-text="modalTitulo"></h3>
+          <button @click="fecharModal()" class="text-gray-400 hover:text-gray-200 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="text-gray-300 text-sm leading-relaxed" x-text="modalDescricao"></div>
+        <div class="mt-6 flex justify-end">
+          <button @click="fecharModal()" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-medium transition">
+            Entendi
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
