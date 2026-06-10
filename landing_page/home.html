@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aleweesley | Full-Stack Developer</title>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- Tailwind -->
+    <link href="dist/output.css" rel="stylesheet">
+
+    <!-- AOS Library -->
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            cursor: none; /* esconde o cursor padrão em telas grandes */
+        }
+        .font-mono {
+            font-family: 'Fira Code', monospace;
+        }
+        .video-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 0;
+        }
+        .hero-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(10,10,10,0.85) 0%, rgba(139,0,0,0.4) 100%);
+            z-index: 1;
+        }
+        .light .hero-overlay {
+            background: linear-gradient(135deg, rgba(10,10,10,0.8) 0%, rgba(139,0,0,0.35) 100%);
+        }
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            padding-top: 5rem;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(8px); }
+        }
+        .scroll-indicator {
+            animation: bounce 1.5s infinite;
+            cursor: pointer;
+        }
+        .profile-pic {
+            width: 160px;
+            height: 160px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 3px solid #b91c1c;
+            box-shadow: 0 0 20px rgba(185, 28, 28, 0.3);
+        }
+        .contact-link {
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .contact-link:hover {
+            transform: translateX(4px);
+        }
+
+        /* Cursor glow */
+        .cursor-glow {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+        .cursor-dot {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: rgba(220, 38, 38, 0.7);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 20px rgba(220, 38, 38, 0.9), 0 0 60px rgba(220, 38, 38, 0.5), 0 0 100px rgba(220, 38, 38, 0.3);
+            transition: width 0.2s, height 0.2s, background 0.2s;
+            will-change: left, top;
+        }
+        .cursor-ring {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            border: 2px solid rgba(220, 38, 38, 0.6);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 15px rgba(220, 38, 38, 0.4);
+            transition: width 0.4s ease, height 0.4s ease, left 0.1s ease-out, top 0.1s ease-out;
+            will-change: left, top, width, height;
+        }
+        /* Expansão ao passar sobre links/botões */
+        a:hover ~ .cursor-glow .cursor-ring,
+        button:hover ~ .cursor-glow .cursor-ring,
+        .scroll-indicator:hover ~ .cursor-glow .cursor-ring,
+        [data-tilt]:hover ~ .cursor-glow .cursor-ring {
+            width: 70px;
+            height: 70px;
+            border-color: rgba(220, 38, 38, 0.9);
+            box-shadow: 0 0 25px rgba(220, 38, 38, 0.7);
+        }
+        a:hover ~ .cursor-glow .cursor-dot,
+        button:hover ~ .cursor-glow .cursor-dot,
+        .scroll-indicator:hover ~ .cursor-glow .cursor-dot,
+        [data-tilt]:hover ~ .cursor-glow .cursor-dot {
+            width: 8px;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+        }
+
+        /* Efeito de borda giratória iluminada */
+        .btn-glow {
+            position: relative;
+            display: inline-block;
+            padding: 0.75rem 2rem;
+            border-radius: 0.5rem;
+            background: transparent;
+            color: #f87171;
+            font-weight: 600;
+            font-size: 1.125rem;
+            letter-spacing: 0.05em;
+            text-decoration: none;
+            z-index: 0;
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+        .btn-glow::before {
+            content: '';
+            position: absolute;
+            z-index: -2;
+            left: -50%;
+            top: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(
+                from 0deg,
+                transparent 0deg,
+                transparent 60deg,
+                #ef4444 90deg,
+                #f87171 120deg,
+                #b91c1c 150deg,
+                transparent 180deg,
+                transparent 240deg,
+                #ef4444 270deg,
+                #f87171 300deg,
+                #b91c1c 330deg,
+                transparent 360deg
+            );
+            animation: rotate-border 3s linear infinite;
+        }
+        .btn-glow::after {
+            content: '';
+            position: absolute;
+            z-index: -1;
+            left: 2px;
+            top: 2px;
+            width: calc(100% - 4px);
+            height: calc(100% - 4px);
+            background: #0a0a0a;
+            border-radius: 0.375rem;
+            transition: background 0.3s ease;
+        }
+        .btn-glow:hover {
+            color: #0a0a0a;
+        }
+        .btn-glow:hover::after {
+            background: #ef4444;
+        }
+        @keyframes rotate-border {
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .btn-primary {
+            background: #b91c1c;
+            color: white;
+            padding: 0.75rem 2rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            font-size: 1.125rem;
+            letter-spacing: 0.05em;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            background: #991b1b;
+            box-shadow: 0 0 15px rgba(185, 28, 28, 0.5);
+        }
+
+        /* Separador personalizado entre seções */
+        .section-divider {
+            position: relative;
+            height: 4px;
+            background: linear-gradient(to right, transparent, #b91c1c 20%, #b91c1c 80%, transparent);
+            opacity: 0.7;
+            margin: 0 auto;
+            width: 80%;
+            max-width: 800px;
+        }
+        .dark .section-divider {
+            background: linear-gradient(to right, transparent, #ef4444 20%, #ef4444 80%, transparent);
+        }
+        .section-divider::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(45deg);
+            width: 12px;
+            height: 12px;
+            background: #b91c1c;
+            border: 2px solid white;
+            box-shadow: 0 0 8px rgba(185, 28, 28, 0.6);
+            z-index: 2;
+        }
+        .dark .section-divider::after {
+            background: #ef4444;
+            border-color: #1a1a1a;
+            box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+        }
+
+        /* Typed.js cursor */
+        .typed-cursor {
+            color: #f87171;
+            font-weight: 300;
+            animation: blink 0.8s infinite;
+        }
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        /* Mostrar cursor normal em mobile */
+        @media (max-width: 768px) {
+            body {
+                cursor: auto;
+            }
+            .cursor-glow {
+                display: none;
+            }
+            [data-aos] {
+                opacity: 1 !important;
+                transform: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-white text-gray-900 dark:bg-[#0a0a0a] dark:text-gray-100 transition-colors duration-300">
+
+    <!-- Cursor glow -->
+    <div class="cursor-glow" id="cursorGlow">
+        <div class="cursor-dot" id="cursorDot"></div>
+        <div class="cursor-ring" id="cursorRing"></div>
+    </div>
+
+    <!-- Header com efeito de vidro -->
+    <header class="fixed top-0 left-0 w-full z-50 bg-white/90 backdrop-blur-lg border-b border-gray-200 shadow-sm dark:bg-black/40 dark:border-white/10 transition-colors">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex-shrink-0">
+                    <a href="#" class="text-2xl font-extrabold tracking-wider text-red-700 hover:text-red-800 dark:text-red-500 dark:hover:text-red-400 transition">
+                        Aleweesley
+                    </a>
+                </div>
+                <nav class="hidden md:flex space-x-8 font-medium text-gray-700 dark:text-white/90">
+                    <a href="#" class="hover:text-red-700 dark:hover:text-red-400 transition border-b-2 border-transparent hover:border-red-700 dark:hover:border-red-400 pb-1">INÍCIO</a>
+                    <a href="#sobre" class="hover:text-red-700 dark:hover:text-red-400 transition border-b-2 border-transparent hover:border-red-700 dark:hover:border-red-400 pb-1">SOBRE</a>
+                    <a href="#projetos" class="hover:text-red-700 dark:hover:text-red-400 transition border-b-2 border-transparent hover:border-red-700 dark:hover:border-red-400 pb-1">PROJETOS</a>
+                    <a href="#contato" class="hover:text-red-700 dark:hover:text-red-400 transition border-b-2 border-transparent hover:border-red-700 dark:hover:border-red-400 pb-1">CONTATO</a>
+                </nav>
+                <div class="flex items-center space-x-4">
+                    <button id="darkModeToggle" class="p-2 rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-white/10 dark:hover:bg-red-900/30 transition-colors text-red-700 dark:text-red-400">
+                        🌙
+                    </button>
+                    <button class="md:hidden p-2 rounded-full bg-gray-100 dark:bg-white/10 text-red-700 dark:text-red-400">
+                        ☰
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- Hero -->
+        <section class="relative min-h-screen flex flex-col items-center justify-center overflow-hidden">
+            <video class="video-bg" autoplay loop muted playsinline>
+                <source src="assets/developer.mp4" type="video/mp4">
+                Seu navegador não suporta vídeos.
+            </video>
+            <div class="hero-overlay"></div>
+
+            <div class="hero-content container mx-auto px-4 text-center text-white max-w-4xl">
+                <div class="inline-block mb-6 px-4 py-1 rounded-full bg-black/60 backdrop-blur-sm border border-red-700 text-red-300 text-sm font-mono"
+                     data-aos="fade-down" data-aos-duration="600">
+                    código · disciplina · propósito
+                </div>
+
+                <h1 class="text-5xl sm:text-6xl md:text-7xl font-black leading-tight mb-4"
+                    data-aos="fade-up" data-aos-duration="800" data-aos-delay="200">
+                    Aleweesley
+                </h1>
+
+                <!-- Tagline com efeito typewriter -->
+                <div class="text-xl md:text-2xl font-mono text-red-300 mb-5 tracking-wide h-12"
+                     data-aos="fade-up" data-aos-duration="800" data-aos-delay="400">
+                    <span id="typewriter"></span>
+                </div>
+
+                <p class="text-base md:text-lg text-gray-200 max-w-2xl mx-auto mb-8 leading-relaxed"
+                   data-aos="fade-up" data-aos-duration="800" data-aos-delay="600">
+                    Código com propósito, design com disciplina. Transformo desafios complexos em soluções robustas, performáticas e visualmente elegantes. Especialista em Tailwind, React, Node.js e arquitetura de software.
+                </p>
+
+                <div class="flex flex-col sm:flex-row justify-center gap-5"
+                     data-aos="fade-up" data-aos-duration="800" data-aos-delay="800">
+                    <a href="#contato" class="btn-primary shadow-lg">
+                        Iniciar conversa
+                    </a>
+                    <a href="#projetos" class="btn-glow">
+                        Explorar portfólio
+                    </a>
+                </div>
+            </div>
+
+            <div class="absolute bottom-6 left-1/2 transform -translate-x-1/2 z-10 text-red-400/80 hover:text-red-500 dark:text-red-400/80 dark:hover:text-red-500 cursor-pointer transition scroll-indicator"
+                 data-aos="fade-up" data-aos-delay="1200">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+                </svg>
+            </div>
+        </section>
+
+        <!-- Separador Hero → Sobre -->
+        <div class="flex justify-center py-2 bg-gray-50 dark:bg-[#111]">
+            <div class="section-divider"></div>
+        </div>
+
+        <!-- Sobre Mim -->
+        <section id="sobre" class="py-20 px-4 bg-gray-50 dark:bg-[#111] transition-colors">
+            <div class="container mx-auto">
+                <div class="flex flex-col md:flex-row items-center gap-12 max-w-5xl mx-auto">
+                    <div class="flex-shrink-0" data-aos="fade-right" data-aos-duration="800">
+                        <img src="assets/sua-foto.jpg" alt="Aleweesley" class="profile-pic w-40 h-40 md:w-48 md:h-48">
+                    </div>
+
+                    <div class="text-center md:text-left" data-aos="fade-left" data-aos-duration="800" data-aos-delay="200">
+                        <h2 class="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4 border-l-4 border-red-700 dark:border-red-500 pl-4">Sobre mim</h2>
+                        <p class="text-gray-700 dark:text-gray-300 leading-relaxed mb-4">
+                            Sou desenvolvedor full-stack com sólida formação em cursos profissionalizantes e experiência prática em projetos reais, como sites institucionais e sistemas para TCC. Tenho paixão por aprender novas tecnologias e aplicá-las para resolver problemas de forma eficiente.
+                        </p>
+                        <p class="text-gray-700 dark:text-gray-300 leading-relaxed mb-4">
+                            Atualmente, estou disponível para <strong class="text-red-700 dark:text-red-400">freelas (renda extra)</strong> e também busco uma oportunidade <strong class="text-red-700 dark:text-red-400">CLT</strong> para estabilidade e crescimento profissional. Acredito que disciplina, honestidade e entrega de qualidade são a base de qualquer parceria de sucesso.
+                        </p>
+                        <p class="text-gray-700 dark:text-gray-300 leading-relaxed">
+                            💡 Estou sempre aberto a novos desafios e tecnologias – se você precisa de um desenvolvedor confiável e adaptável, vamos conversar.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Separador Sobre → Projetos -->
+        <div class="flex justify-center py-2 bg-white dark:bg-[#0d0d0d]">
+            <div class="section-divider"></div>
+        </div>
+
+        <!-- Projetos -->
+        <section id="projetos" class="py-20 px-4 bg-white dark:bg-[#0d0d0d] transition-colors">
+            <div class="container mx-auto">
+                <h2 class="text-3xl md:text-4xl font-bold text-center text-gray-900 dark:text-white mb-3"
+                    data-aos="fade-down" data-aos-duration="600">
+                    <span class="border-b-4 border-red-700 dark:border-red-500 pb-2 inline-block">Projetos em destaque</span>
+                </h2>
+                <p class="text-center text-gray-600 dark:text-gray-400 max-w-2xl mx-auto mb-14"
+                   data-aos="fade-up" data-aos-duration="600" data-aos-delay="200">
+                    Dois trabalhos que representam minha dedicação e capacidade técnica.
+                </p>
+
+                <div class="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+                    <!-- Projeto 1 - com Vanilla Tilt -->
+                    <div class="rounded-xl overflow-hidden border border-gray-200 dark:border-red-900/30 bg-white dark:bg-[#1a1a1a] shadow-md hover:shadow-xl hover:shadow-red-100/50 dark:hover:shadow-red-500/20 transition-shadow duration-300 hover:border-red-700 dark:hover:border-red-500"
+                         data-aos="zoom-in-right" data-aos-duration="700"
+                         data-tilt data-tilt-max="8" data-tilt-speed="400" data-tilt-scale="1.02" data-tilt-glare data-tilt-max-glare="0.2">
+                        <div class="h-48 bg-gradient-to-br from-red-50 to-white dark:from-red-900/20 dark:to-black flex items-center justify-center">
+                            <span class="text-5xl">🏢</span>
+                        </div>
+                        <div class="p-6">
+                            <h3 class="text-2xl font-bold text-red-700 dark:text-red-400 mb-2">Site Institucional</h3>
+                            <p class="text-gray-700 dark:text-gray-300 mb-4">
+                                Desenvolvimento completo de um site institucional responsivo, com foco em performance e UX. Utilizado Tailwind CSS, HTML5 e JavaScript puro.
+                            </p>
+                            <div class="flex flex-wrap gap-2 mb-4">
+                                <span class="text-xs bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300 px-2 py-1 rounded font-medium">Tailwind</span>
+                                <span class="text-xs bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300 px-2 py-1 rounded font-medium">Responsivo</span>
+                                <span class="text-xs bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300 px-2 py-1 rounded font-medium">SEO amigável</span>
+                            </div>
+                            <a href="#" class="text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 text-sm flex items-center gap-1 font-semibold">Ver detalhes →</a>
+                        </div>
+                    </div>
+
+                    <!-- Projeto 2 - com Vanilla Tilt -->
+                    <div class="rounded-xl overflow-hidden border border-gray-200 dark:border-red-900/30 bg-white dark:bg-[#1a1a1a] shadow-md hover:shadow-xl hover:shadow-red-100/50 dark:hover:shadow-red-500/20 transition-shadow duration-300 hover:border-red-700 dark:hover:border-red-500"
+                         data-aos="zoom-in-left" data-aos-duration="700" data-aos-delay="200"
+                         data-tilt data-tilt-max="8" data-tilt-speed="400" data-tilt-scale="1.02" data-tilt-glare data-tilt-max-glare="0.2">
+                        <div class="h-48 bg-gradient-to-br from-red-50 to-white dark:from-red-900/20 dark:to-black flex items-center justify-center">
+                            <span class="text-5xl">🎓</span>
+                        </div>
+                        <div class="p-6">
+                            <h3 class="text-2xl font-bold text-red-700 dark:text-red-400 mb-2">TCC – Sistema de Gestão</h3>
+                            <p class="text-gray-700 dark:text-gray-300 mb-4">
+                                Trabalho de conclusão de curso profissionalizante: sistema web para gerenciamento de dados com autenticação, dashboard e relatórios. Desenvolvido com React, Node.js e PostgreSQL.
+                            </p>
+                            <div class="flex flex-wrap gap-2 mb-4">
+                                <span class="text-xs bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300 px-2 py-1 rounded font-medium">React</span>
+                                <span class="text-xs bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300 px-2 py-1 rounded font-medium">Node.js</span>
+                                <span class="text-xs bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300 px-2 py-1 rounded font-medium">PostgreSQL</span>
+                            </div>
+                            <a href="#" class="text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 text-sm flex items-center gap-1 font-semibold">Ver detalhes →</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Separador Projetos → Contato -->
+        <div class="flex justify-center py-2 bg-gray-50 dark:bg-[#111]">
+            <div class="section-divider"></div>
+        </div>
+
+        <!-- Contato -->
+        <section id="contato" class="py-20 px-4 bg-gray-50 dark:bg-[#111] transition-colors">
+            <div class="container mx-auto text-center max-w-2xl">
+                <h2 class="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4"
+                    data-aos="fade-down" data-aos-duration="600">
+                    Vamos conversar?
+                </h2>
+                <p class="text-gray-700 dark:text-gray-300 mb-8"
+                   data-aos="fade-up" data-aos-duration="600" data-aos-delay="100">
+                    Se você tem um projeto em mente, precisa de ajuda em um freela ou quer me contratar CLT, entre em contato pelos canais abaixo.
+                </p>
+
+                <div class="flex flex-col sm:flex-row justify-center gap-6"
+                     data-aos="zoom-in" data-aos-duration="700" data-aos-delay="200">
+                    <a href="https://github.com/seu-usuario-github" target="_blank" class="contact-link text-gray-800 hover:text-red-700 dark:text-gray-200 dark:hover:text-red-400 text-lg font-medium">
+                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.387.6.113.82-.26.82-.58 0-.287-.01-1.05-.015-2.06-3.338.726-4.042-1.416-4.042-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.082-.73.082-.73 1.205.085 1.838 1.237 1.838 1.237 1.07 1.834 2.807 1.304 3.492.997.108-.775.418-1.305.762-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.468-2.38 1.235-3.22-.123-.3-.535-1.52.117-3.16 0 0 1.008-.322 3.3 1.23.96-.267 1.98-.4 3-.405 1.02.005 2.04.138 3 .405 2.29-1.552 3.297-1.23 3.297-1.23.653 1.64.24 2.86.118 3.16.768.84 1.233 1.91 1.233 3.22 0 4.61-2.804 5.62-5.476 5.92.43.37.824 1.102.824 2.22 0 1.602-.015 2.894-.015 3.287 0 .322.216.698.83.578C20.565 21.795 24 17.295 24 12c0-6.63-5.37-12-12-12z"/></svg>
+                        GitHub
+                    </a>
+                    <a href="mailto:seu-email@exemplo.com" class="contact-link text-gray-800 hover:text-red-700 dark:text-gray-200 dark:hover:text-red-400 text-lg font-medium">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                        E-mail
+                    </a>
+                </div>
+                <p class="text-gray-500 dark:text-gray-500 text-sm mt-8"
+                   data-aos="fade-up" data-aos-delay="400">
+                    Responderei o mais breve possível.
+                </p>
+            </div>
+        </section>
+
+        <!-- Separador Contato → Footer -->
+        <div class="flex justify-center py-2 bg-gray-900 dark:bg-black">
+            <div class="section-divider dark:section-divider"></div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 dark:bg-black border-t border-gray-800 dark:border-red-900/40 py-8 transition-colors">
+        <div class="container mx-auto px-4 text-center text-gray-300 dark:text-gray-400 text-sm"
+             data-aos="fade-up" data-aos-duration="600">
+            <p>© 2026 Aleweesley — Desenvolvedor Full-Stack</p>
+            <p class="mt-2 text-red-400/80 dark:text-red-500/60">Disciplina · Honra · Coragem · Compaixão</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/typed.js@2.0.12"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vanilla-tilt@1.8.1/dist/vanilla-tilt.min.js"></script>
+
+    <script>
+        AOS.init({
+            duration: 800,
+            once: true,
+            offset: 120,
+            easing: 'ease-out',
+        });
+
+        // Inicializa Typed.js
+        setTimeout(() => {
+            new Typed('#typewriter', {
+                strings: [
+                    'Full-Stack Developer',
+                    'React | Node.js | Tailwind',
+                    'Performance & UX driven',
+                ],
+                typeSpeed: 50,
+                backSpeed: 30,
+                backDelay: 2000,
+                loop: true,
+                showCursor: true,
+                cursorChar: '<',
+            });
+        }, 500);
+
+        // Cursor glow
+        const cursorDot = document.getElementById('cursorDot');
+        const cursorRing = document.getElementById('cursorRing');
+        let mouseX = 0, mouseY = 0;
+        let ringX = 0, ringY = 0;
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            cursorDot.style.left = mouseX + 'px';
+            cursorDot.style.top = mouseY + 'px';
+        });
+
+        function animateRing() {
+            ringX += (mouseX - ringX) * 0.15;
+            ringY += (mouseY - ringY) * 0.15;
+            cursorRing.style.left = ringX + 'px';
+            cursorRing.style.top = ringY + 'px';
+            requestAnimationFrame(animateRing);
+        }
+        animateRing();
+
+        // Toggle Dark/Light Mode
+        const toggleBtn = document.getElementById('darkModeToggle');
+        const htmlElement = document.documentElement;
+
+        function updateButtonIcon(isDark) {
+            toggleBtn.innerHTML = isDark ? '☀️' : '🌙';
+        }
+
+        function setTheme(theme) {
+            if (theme === 'dark') {
+                htmlElement.classList.add('dark');
+                updateButtonIcon(true);
+            } else {
+                htmlElement.classList.remove('dark');
+                updateButtonIcon(false);
+            }
+            localStorage.setItem('theme', theme);
+        }
+
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme) {
+            setTheme(savedTheme);
+        } else {
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            setTheme(prefersDark ? 'dark' : 'light');
+        }
+
+        toggleBtn.addEventListener('click', () => {
+            const isDark = htmlElement.classList.contains('dark');
+            setTheme(isDark ? 'light' : 'dark');
+        });
+
+        const scrollIndicator = document.querySelector('.scroll-indicator');
+        if (scrollIndicator) {
+            scrollIndicator.addEventListener('click', () => {
+                const sobre = document.getElementById('sobre');
+                if (sobre) sobre.scrollIntoView({ behavior: 'smooth' });
+            });
+        }
+    </script>
+</body>
+</html>
