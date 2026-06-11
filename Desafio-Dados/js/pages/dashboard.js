@@ -1,8 +1,6 @@
-// js/pages/dashboard.js
 import { entregas } from '../../data.js';
 
 export default () => ({
-  // Dados brutos (já processados com atraso)
   entregasProcessadas: [],
 
   filtroRegiao: '',
@@ -13,6 +11,8 @@ export default () => ({
   modalTitulo: '',
   modalDescricao: '',
 
+  loaded: false, // controla animações de entrada
+
   init() {
     // Processar dados uma vez: calcular status e diasAtraso
     this.entregasProcessadas = entregas.map(e => {
@@ -21,28 +21,26 @@ export default () => ({
       const diff = entr - prev;
       const diasAtraso = diff > 0 ? Math.ceil(diff / (1000 * 60 * 60 * 24)) : 0;
       const status = diff > 0 ? 'Atrasada' : 'No prazo';
-      return {
-        ...e,
-        status,
-        diasAtraso,
-      };
+      return { ...e, status, diasAtraso };
+    });
+
+    // Dispara animações após processar
+    this.$nextTick(() => {
+      this.loaded = true;
     });
   },
 
-  // Métodos do modal
   abrirModal(titulo, descricao) {
     this.modalTitulo = titulo;
     this.modalDescricao = descricao;
     this.modalAberto = true;
   },
-
   fecharModal() {
     this.modalAberto = false;
     this.modalTitulo = '';
     this.modalDescricao = '';
   },
 
-  // Lista filtrada reativa
   get entregasFiltradas() {
     return this.entregasProcessadas.filter(e => {
       return (!this.filtroRegiao || e.regiao === this.filtroRegiao) &&
@@ -51,12 +49,8 @@ export default () => ({
   },
 
   // KPIs
-  get totalEntregas() {
-    return this.entregasFiltradas.length;
-  },
-  get atrasadas() {
-    return this.entregasFiltradas.filter(e => e.status === 'Atrasada').length;
-  },
+  get totalEntregas() { return this.entregasFiltradas.length; },
+  get atrasadas() { return this.entregasFiltradas.filter(e => e.status === 'Atrasada').length; },
   get taxaAtraso() {
     return this.totalEntregas > 0 ? ((this.atrasadas / this.totalEntregas) * 100).toFixed(1) : 0;
   },
@@ -67,24 +61,57 @@ export default () => ({
     return (soma / atrasos.length).toFixed(1);
   },
 
-  // Lista de atrasadas para a tabela de prioridades
   get atrasadasLista() {
     return this.entregasFiltradas.filter(e => e.status === 'Atrasada');
   },
+  get dadosAtrasadasTransportadora() { return this.atrasadasLista; },
+  get dadosAtrasadasRegiao() { return this.atrasadasLista; },
 
-  // Dados para gráficos (apenas atrasadas)
-  get dadosAtrasadasTransportadora() {
-    return this.entregasFiltradas.filter(e => e.status === 'Atrasada');
-  },
-  get dadosAtrasadasRegiao() {
-    return this.entregasFiltradas.filter(e => e.status === 'Atrasada');
+  // Tendência temporal
+  get tendenciaAtrasos() {
+    const mapa = {};
+    this.entregasFiltradas
+      .filter(e => e.status === 'Atrasada')
+      .forEach(e => {
+        const data = e.dataEntrega;
+        mapa[data] = (mapa[data] || 0) + 1;
+      });
+    const datasOrdenadas = Object.keys(mapa).sort();
+    return {
+      labels: datasOrdenadas,
+      values: datasOrdenadas.map(d => mapa[d])
+    };
   },
 
-  // Listas únicas para os dropdowns
-  get regioes() {
-    return [...new Set(entregas.map(e => e.regiao))].sort();
+  // Resumo executivo
+  get resumoExecutivo() {
+    const atrasadas = this.entregasFiltradas.filter(e => e.status === 'Atrasada');
+    if (atrasadas.length === 0) return '✅ Nenhum atraso registrado nos filtros atuais.';
+    const porTransportadora = {};
+    atrasadas.forEach(e => { porTransportadora[e.transportadora] = (porTransportadora[e.transportadora] || 0) + 1; });
+    const piorTransportadora = Object.keys(porTransportadora).sort((a,b) => porTransportadora[b] - porTransportadora[a])[0];
+    const qtdPior = porTransportadora[piorTransportadora];
+    const porRegiao = {};
+    atrasadas.forEach(e => { porRegiao[e.regiao] = (porRegiao[e.regiao] || 0) + 1; });
+    const piorRegiao = Object.keys(porRegiao).sort((a,b) => porRegiao[b] - porRegiao[a])[0];
+    return `🚨 ${piorTransportadora} lidera os atrasos (${qtdPior} ocorrências), com a região ${piorRegiao} como a mais crítica.`;
   },
-  get transportadoras() {
-    return [...new Set(entregas.map(e => e.transportadora))].sort();
+
+  // Exportar CSV
+  exportarCSV() {
+    const cabecalho = ['ID','Transportadora','Região','Data Prevista','Data Entrega','Dias Atraso'];
+    const linhas = this.atrasadasLista.map(e => [e.id, e.transportadora, e.regiao, e.dataPrevista, e.dataEntrega, e.diasAtraso]);
+    let csv = cabecalho.join(',') + '\n';
+    linhas.forEach(l => csv += l.join(',') + '\n');
+    const blob = new Blob([csv], {type: 'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'entregas_criticas.csv';
+    a.click();
+    URL.revokeObjectURL(url);
   },
+
+  get regioes() { return [...new Set(entregas.map(e => e.regiao))].sort(); },
+  get transportadoras() { return [...new Set(entregas.map(e => e.transportadora))].sort(); },
 });

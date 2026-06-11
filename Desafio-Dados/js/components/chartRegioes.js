@@ -6,10 +6,17 @@ export default (dados = []) => ({
 
   init() {
     this.atualizarDados(dados);
-    this.montarGrafico();
+    this.$nextTick(() => {
+      this.montarGrafico();
+    });
+
     this.$watch('$data.dados', (novo) => {
       this.atualizarDados(novo);
-      this.atualizarGrafico();
+      if (this.chartInstance) {
+        this.chartInstance.data.labels = this.labels;
+        this.chartInstance.data.datasets[0].data = this.dataValues;
+        this.chartInstance.update();
+      }
     });
   },
 
@@ -23,7 +30,14 @@ export default (dados = []) => ({
   },
 
   montarGrafico() {
-    const ctx = this.$refs.canvasRegioes.getContext('2d');
+    const canvas = this.$refs.canvasRegioes;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    
+    if (this.chartInstance) {
+      this.chartInstance.destroy();
+    }
+
     this.chartInstance = new Chart(ctx, {
       type: 'pie',
       data: {
@@ -31,24 +45,22 @@ export default (dados = []) => ({
         datasets: [{
           data: this.dataValues,
           backgroundColor: [
-            '#fbbf24', '#60a5fa', '#f87171', '#34d399', '#a78bfa'
+            '#3B82F6', '#F59E0B', '#EF4444', '#10B981', '#8B5CF6'
           ],
+          borderColor: '#1E293B',
+          borderWidth: 2,
         }]
       },
       options: {
         responsive: true,
+        maintainAspectRatio: false,
         plugins: {
-          legend: { position: 'bottom' }
+          legend: {
+            position: 'bottom',
+            labels: { color: '#94A3B8' }
+          }
         }
       }
     });
-  },
-
-  atualizarGrafico() {
-    if (this.chartInstance) {
-      this.chartInstance.data.labels = this.labels;
-      this.chartInstance.data.datasets[0].data = this.dataValues;
-      this.chartInstance.update();
-    }
   }
 });

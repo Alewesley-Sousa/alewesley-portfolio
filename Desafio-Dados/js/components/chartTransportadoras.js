@@ -5,15 +5,20 @@ export default (dados = []) => ({
   dataValues: [],
 
   init() {
-    // Prepara dados iniciais
     this.atualizarDados(dados);
-    this.montarGrafico();
+    // Aguarda o DOM estar pronto
+    this.$nextTick(() => {
+      this.montarGrafico();
+    });
 
     // Observa mudanças no parâmetro 'dados' vindo do pai
-    // No Alpine, para reatividade, podemos usar $watch no objeto inteiro.
     this.$watch('$data.dados', (novo) => {
       this.atualizarDados(novo);
-      this.atualizarGrafico();
+      if (this.chartInstance) {
+        this.chartInstance.data.labels = this.labels;
+        this.chartInstance.data.datasets[0].data = this.dataValues;
+        this.chartInstance.update();
+      }
     });
   },
 
@@ -27,7 +32,15 @@ export default (dados = []) => ({
   },
 
   montarGrafico() {
-    const ctx = this.$refs.canvasTransportadoras.getContext('2d');
+    const canvas = this.$refs.canvasTransportadoras;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    
+    // Destroi instância anterior se existir (para evitar conflitos)
+    if (this.chartInstance) {
+      this.chartInstance.destroy();
+    }
+
     this.chartInstance = new Chart(ctx, {
       type: 'bar',
       data: {
@@ -35,31 +48,30 @@ export default (dados = []) => ({
         datasets: [{
           label: 'Entregas Atrasadas',
           data: this.dataValues,
-          backgroundColor: '#f87171',
-          borderColor: '#b91c1c',
-          borderWidth: 1
+          backgroundColor: '#3B82F6',
+          borderColor: '#1D4ED8',
+          borderWidth: 1,
+          borderRadius: 4,
         }]
       },
       options: {
         responsive: true,
+        maintainAspectRatio: false, // permite altura fixa
         plugins: {
           legend: { display: false }
         },
         scales: {
           y: {
             beginAtZero: true,
-            ticks: { precision: 0 }
+            ticks: { precision: 0, color: '#94A3B8' },
+            grid: { color: 'rgba(148,163,184,0.2)' }
+          },
+          x: {
+            ticks: { color: '#94A3B8' },
+            grid: { display: false }
           }
         }
       }
     });
-  },
-
-  atualizarGrafico() {
-    if (this.chartInstance) {
-      this.chartInstance.data.labels = this.labels;
-      this.chartInstance.data.datasets[0].data = this.dataValues;
-      this.chartInstance.update();
-    }
   }
 });
